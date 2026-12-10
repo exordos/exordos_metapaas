@@ -12,15 +12,12 @@
 #    License for the specific language governing permissions and limitations
 #    under the License.
 
-from contextlib import nullcontext
-from copy import copy
+import contextlib
+import copy as _copy
 import types
 import uuid
 
 from exordos_metapaas.services import plugin_reconciler
-from exordos_metapaas.services.plugin_reconciler import PluginReconciler
-from exordos_metapaas.services.plugin_reconciler import _is_urn
-from exordos_metapaas.services.plugin_reconciler import _looks_like_url
 
 
 class _FakePlugin:
@@ -44,9 +41,9 @@ class _FakePlugin:
         self.saved += 1
 
 
-def _make_reconciler() -> PluginReconciler:
+def _make_reconciler() -> plugin_reconciler.PluginReconciler:
     """Build a PluginReconciler with dummy creds (no network calls in __init__)."""
-    return PluginReconciler(
+    return plugin_reconciler.PluginReconciler(
         core_api_base_url="http://fake",
         core_username="user",
         core_password="pass",
@@ -55,33 +52,33 @@ def _make_reconciler() -> PluginReconciler:
 
 class TestIsUrn:
     def test_urn_prefix(self) -> None:
-        assert _is_urn("urn:artifacts:abc-123") is True
+        assert plugin_reconciler._is_urn("urn:artifacts:abc-123") is True
 
     def test_plain_name(self) -> None:
-        assert _is_urn("mypkg") is False
+        assert plugin_reconciler._is_urn("mypkg") is False
 
     def test_url(self) -> None:
-        assert _is_urn("http://repo/pkg.whl") is False
+        assert plugin_reconciler._is_urn("http://repo/pkg.whl") is False
 
 
 class TestLooksLikeUrl:
     def test_http_url(self) -> None:
-        assert _looks_like_url("http://example.com/pkg.whl") is True
+        assert plugin_reconciler._looks_like_url("http://example.com/pkg.whl") is True
 
     def test_https_url(self) -> None:
-        assert _looks_like_url("https://example.com/pkg.whl") is True
+        assert plugin_reconciler._looks_like_url("https://example.com/pkg.whl") is True
 
     def test_whl_suffix(self) -> None:
-        assert _looks_like_url("pkg-1.0-py3-none-any.whl") is True
+        assert plugin_reconciler._looks_like_url("pkg-1.0-py3-none-any.whl") is True
 
     def test_tar_gz_suffix(self) -> None:
-        assert _looks_like_url("pkg-1.0.tar.gz") is True
+        assert plugin_reconciler._looks_like_url("pkg-1.0.tar.gz") is True
 
     def test_plain_name(self) -> None:
-        assert _looks_like_url("mypkg") is False
+        assert plugin_reconciler._looks_like_url("mypkg") is False
 
     def test_name_with_version_constraint(self) -> None:
-        assert _looks_like_url("mypkg>=1.0") is False
+        assert plugin_reconciler._looks_like_url("mypkg>=1.0") is False
 
 
 class TestSpec:
@@ -125,27 +122,42 @@ class TestSpec:
 class TestShouldReinstall:
     def test_version_mismatch_needs_reinstall(self) -> None:
         plugin = _FakePlugin("mypkg", version="2.0.0")
-        assert PluginReconciler._should_reinstall(plugin, "1.0.0") is True
+        assert (
+            plugin_reconciler.PluginReconciler._should_reinstall(plugin, "1.0.0")
+            is True
+        )
 
     def test_version_match_no_reinstall(self) -> None:
         plugin = _FakePlugin("mypkg", version="2.0.0")
-        assert PluginReconciler._should_reinstall(plugin, "2.0.0") is False
+        assert (
+            plugin_reconciler.PluginReconciler._should_reinstall(plugin, "2.0.0")
+            is False
+        )
 
     def test_no_version_pin_no_reinstall(self) -> None:
         plugin = _FakePlugin("mypkg", version="")
-        assert PluginReconciler._should_reinstall(plugin, "1.0.0") is False
+        assert (
+            plugin_reconciler.PluginReconciler._should_reinstall(plugin, "1.0.0")
+            is False
+        )
 
     def test_url_package_always_reinstalls(self) -> None:
         plugin = _FakePlugin("http://repo/pkg-2.0.whl")
-        assert PluginReconciler._should_reinstall(plugin, "1.0.0") is True
+        assert (
+            plugin_reconciler.PluginReconciler._should_reinstall(plugin, "1.0.0")
+            is True
+        )
 
     def test_whl_path_always_reinstalls(self) -> None:
         plugin = _FakePlugin("/dist/mypkg-2.0-py3-none-any.whl")
-        assert PluginReconciler._should_reinstall(plugin, "") is True
+        assert plugin_reconciler.PluginReconciler._should_reinstall(plugin, "") is True
 
     def test_urn_package_always_reinstalls(self) -> None:
         plugin = _FakePlugin("urn:artifacts:abc-123")
-        assert PluginReconciler._should_reinstall(plugin, "1.0.0") is True
+        assert (
+            plugin_reconciler.PluginReconciler._should_reinstall(plugin, "1.0.0")
+            is True
+        )
 
 
 class TestInstall:
@@ -180,7 +192,9 @@ def _patch_plugins(monkeypatch, plugins: list) -> None:
         plugin_reconciler,
         "contexts",
         types.SimpleNamespace(
-            Context=lambda: types.SimpleNamespace(session_manager=nullcontext)
+            Context=lambda: types.SimpleNamespace(
+                session_manager=contextlib.nullcontext
+            )
         ),
     )
     monkeypatch.setattr(
@@ -189,7 +203,7 @@ def _patch_plugins(monkeypatch, plugins: list) -> None:
         types.SimpleNamespace(
             PaaSType=types.SimpleNamespace(
                 objects=types.SimpleNamespace(
-                    get_all=lambda: [copy(plugin) for plugin in plugins],
+                    get_all=lambda: [_copy.copy(plugin) for plugin in plugins],
                     get_one_or_none=get_one_or_none,
                 )
             )
@@ -197,7 +211,9 @@ def _patch_plugins(monkeypatch, plugins: list) -> None:
     )
 
 
-def _reconciler_for_iteration(monkeypatch, installed) -> PluginReconciler:
+def _reconciler_for_iteration(
+    monkeypatch, installed
+) -> plugin_reconciler.PluginReconciler:
     """Reconciler with discovery stubbed and the systemd side effects muted."""
     r = _make_reconciler()
     monkeypatch.setattr(r, "_installed_slugs", lambda: installed)

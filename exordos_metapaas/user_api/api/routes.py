@@ -17,8 +17,10 @@ import typing as tp
 
 from restalchemy.api import routes
 
-from exordos_metapaas.registry import discover_paas
+from exordos_metapaas import registry
 from exordos_metapaas.user_api.api import controllers
+
+discover_paas = registry.discover_paas
 
 LOG = logging.getLogger(__name__)
 
@@ -56,10 +58,10 @@ def _load_plugin_cache() -> dict:
     from restalchemy.api import resources as ra_resources
     from restalchemy.api import routes as ra_routes
 
-    from exordos_metapaas.user_api.api.app import UserApiApp
+    from exordos_metapaas.user_api.api import app
 
     ra_resources.ResourceMap.set_resource_map(
-        ra_routes.Route.build_resource_map(UserApiApp)
+        ra_routes.Route.build_resource_map(app.UserApiApp)
     )
     return result
 

@@ -16,14 +16,14 @@
 
 import json
 import os
-from pathlib import Path
+import pathlib
 import signal
 import socket
 import subprocess
 import sys
 import time
-from urllib.error import URLError
-from urllib.request import urlopen
+from urllib import error
+from urllib import request
 
 import pytest
 
@@ -106,9 +106,9 @@ def server(tmp_path, tmp_path_factory):
             port = listener.getsockname()[1]
         log_path = tmp_path / "server.log"
         environment = os.environ.copy()
-        paths = [str(Path(__file__).resolve().parents[3])] + extra_paths
+        paths = [str(pathlib.Path(__file__).resolve().parents[3])] + extra_paths
         paths.extend(
-            str(Path(path).resolve())
+            str(pathlib.Path(path).resolve())
             for path in environment.get("PYTHONPATH", "").split(os.pathsep)
             if path
         )
@@ -137,10 +137,10 @@ def server(tmp_path, tmp_path_factory):
             while time.monotonic() < deadline:
                 assert process.poll() is None, log_path.read_text()
                 try:
-                    with urlopen(url, timeout=0.5) as response:
+                    with request.urlopen(url, timeout=0.5) as response:
                         if response.read().decode() == body:
                             return
-                except (URLError, TimeoutError, ConnectionError):
+                except (error.URLError, TimeoutError, ConnectionError):
                     pass
                 time.sleep(0.05)
             pytest.fail(f"Response never became {body!r}: {log_path.read_text()}")
@@ -176,7 +176,7 @@ def test_source_reload_and_failed_generation(server, workers):
         assert process.poll() is None
         assert time.monotonic() < deadline, log_path.read_text()
         time.sleep(0.05)
-    with urlopen(url, timeout=1) as response:
+    with request.urlopen(url, timeout=1) as response:
         assert response.read() == b"two"
     source.write_text(APPLICATION.format(version="three"))
     wait_for("three")
@@ -185,7 +185,7 @@ def test_source_reload_and_failed_generation(server, workers):
 def test_sighup_reloads_when_watcher_is_disabled(server):
     process, source, url, wait_for, _, _ = server(reload=False)
     source.write_text(APPLICATION.format(version="changed"))
-    with urlopen(url, timeout=1) as response:
+    with request.urlopen(url, timeout=1) as response:
         assert response.read() == b"one"
     process.send_signal(signal.SIGHUP)
     wait_for("changed")
@@ -216,7 +216,7 @@ def test_reload_command_reports_cutover_and_keeps_audit_sender(server, tmp_path)
     assert failure.returncode == 1
     assert "Worker replacement failed" in failure.stderr
     sender_pid = int((tmp_path / "sender.log").read_text())
-    with urlopen(url, timeout=1) as response:
+    with request.urlopen(url, timeout=1) as response:
         assert response.read() == b"one"
 
     source.write_text(APPLICATION.format(version="recovered"))

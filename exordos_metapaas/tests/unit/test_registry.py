@@ -12,28 +12,27 @@
 #    License for the specific language governing permissions and limitations
 #    under the License.
 
-from exordos_metapaas.registry import PaaSDefinition
-from exordos_metapaas.registry import discover_paas
+from exordos_metapaas import registry
 
 
 class TestPaaSDefinitionDefaults:
     def test_slug_empty(self) -> None:
-        assert PaaSDefinition.slug == ""
+        assert registry.PaaSDefinition.slug == ""
 
     def test_element_name_empty(self) -> None:
-        assert PaaSDefinition.element_name == ""
+        assert registry.PaaSDefinition.element_name == ""
 
     def test_get_migrations_path_none(self) -> None:
-        assert PaaSDefinition().get_migrations_path() is None
+        assert registry.PaaSDefinition().get_migrations_path() is None
 
     def test_get_builders_empty(self) -> None:
-        assert PaaSDefinition().get_builders("u", "p", "url", "proj") == []
+        assert registry.PaaSDefinition().get_builders("u", "p", "url", "proj") == []
 
     def test_get_agent_models_empty(self) -> None:
-        assert PaaSDefinition().get_agent_models() == {}
+        assert registry.PaaSDefinition().get_agent_models() == {}
 
     def test_get_agent_filters_empty(self) -> None:
-        assert PaaSDefinition().get_agent_filters() == {}
+        assert registry.PaaSDefinition().get_agent_filters() == {}
 
 
 def _make_stub_ep(name: str = "stub", slug: str = "stub"):
@@ -44,63 +43,67 @@ def _make_stub_ep(name: str = "stub", slug: str = "stub"):
     package and its conformance is covered by its own test suite.
     """
     import importlib.metadata as im
-    from unittest.mock import MagicMock
+    from unittest import mock
 
-    ep = MagicMock(spec=im.EntryPoint)
+    ep = mock.MagicMock(spec=im.EntryPoint)
     ep.name = name
-    ep.load.return_value = type("StubDefinition", (PaaSDefinition,), {"slug": slug})
+    ep.load.return_value = type(
+        "StubDefinition", (registry.PaaSDefinition,), {"slug": slug}
+    )
     return ep
 
 
 class TestDiscoverPaas:
     def test_finds_plugin(self) -> None:
         import importlib.metadata as im
-        from unittest.mock import patch
+        from unittest import mock
 
-        with patch.object(
+        with mock.patch.object(
             im, "entry_points", return_value=[_make_stub_ep(slug="demo")]
         ):
-            result = discover_paas()
+            result = registry.discover_paas()
         assert "demo" in result
 
     def test_slug_matches_key(self) -> None:
         import importlib.metadata as im
-        from unittest.mock import patch
+        from unittest import mock
 
-        with patch.object(
+        with mock.patch.object(
             im, "entry_points", return_value=[_make_stub_ep(slug="demo")]
         ):
-            result = discover_paas()
+            result = registry.discover_paas()
         assert result["demo"].slug == "demo"
 
     def test_duplicate_slug_raises(self) -> None:
         import importlib.metadata as im
-        from unittest.mock import MagicMock
-        from unittest.mock import patch
+        from unittest import mock
 
-        ep1 = MagicMock()
+        ep1 = mock.MagicMock()
         ep1.name = "ep1"
-        ep1.load.return_value = type("Dup", (PaaSDefinition,), {"slug": "clash"})
-        ep2 = MagicMock()
+        ep1.load.return_value = type(
+            "Dup", (registry.PaaSDefinition,), {"slug": "clash"}
+        )
+        ep2 = mock.MagicMock()
         ep2.name = "ep2"
-        ep2.load.return_value = type("Dup2", (PaaSDefinition,), {"slug": "clash"})
+        ep2.load.return_value = type(
+            "Dup2", (registry.PaaSDefinition,), {"slug": "clash"}
+        )
 
-        with patch.object(im, "entry_points", return_value=[ep1, ep2]):
+        with mock.patch.object(im, "entry_points", return_value=[ep1, ep2]):
             try:
-                discover_paas()
-                assert False, "expected ValueError"
+                registry.discover_paas()
+                raise AssertionError("expected ValueError")
             except ValueError as exc:
                 assert "clash" in str(exc)
 
     def test_no_slug_skipped(self) -> None:
         import importlib.metadata as im
-        from unittest.mock import MagicMock
-        from unittest.mock import patch
+        from unittest import mock
 
-        ep = MagicMock()
+        ep = mock.MagicMock()
         ep.name = "bad"
-        ep.load.return_value = type("NoSlug", (PaaSDefinition,), {"slug": ""})
+        ep.load.return_value = type("NoSlug", (registry.PaaSDefinition,), {"slug": ""})
 
-        with patch.object(im, "entry_points", return_value=[ep]):
-            result = discover_paas()
+        with mock.patch.object(im, "entry_points", return_value=[ep]):
+            result = registry.discover_paas()
         assert result == {}

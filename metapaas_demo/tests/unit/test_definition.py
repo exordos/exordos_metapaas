@@ -12,27 +12,27 @@
 #    License for the specific language governing permissions and limitations
 #    under the License.
 
-from metapaas_demo.definition import DemoDefinition
+from metapaas_demo import definition
 
 
 class TestDemoDefinition:
     """Conformance of the demo PaaSDefinition to the metapaas plugin contract."""
 
     def test_slug(self) -> None:
-        assert DemoDefinition.slug == "demo"
+        assert definition.DemoDefinition.slug == "demo"
 
     def test_element_name(self) -> None:
-        assert DemoDefinition.element_name == "metapaas-demo"
+        assert definition.DemoDefinition.element_name == "metapaas-demo"
 
     def test_migrations_path_set(self) -> None:
-        assert DemoDefinition().get_migrations_path() is not None
+        assert definition.DemoDefinition().get_migrations_path() is not None
 
     def test_agent_models_has_instances_and_versions(self) -> None:
-        models = DemoDefinition().get_agent_models()
+        models = definition.DemoDefinition().get_agent_models()
         assert "versions" in models
         assert "instances" in models
 
     def test_agent_filters_has_instances_and_versions(self) -> None:
-        filters = DemoDefinition().get_agent_filters()
+        filters = definition.DemoDefinition().get_agent_filters()
         assert "versions" in filters
         assert "instances" in filters

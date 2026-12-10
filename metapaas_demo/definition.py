@@ -14,12 +14,12 @@
 
 import os
 
-from exordos_metapaas.registry import PaaSDefinition
+from exordos_metapaas import registry
 
 from metapaas_demo.controlplane.api import routes
 
 
-class DemoDefinition(PaaSDefinition):
+class DemoDefinition(registry.PaaSDefinition):
     """Minimal PaaS plugin used to validate the metapaas plugin contract.
 
     Implements the full plugin interface (builders, agent model/filter maps,
@@ -37,24 +37,20 @@ class DemoDefinition(PaaSDefinition):
         return os.path.join(os.path.dirname(__file__), "migrations")
 
     def get_builders(self, core_username, core_password, core_api_base_url, project_id):
-        from metapaas_demo.controlplane.infra.dm.models import (
-            DemoInstance as InfraDemoInstance,
-        )
-        from metapaas_demo.controlplane.infra.services.builder import CoreInfraBuilder
-        from metapaas_demo.controlplane.paas.dm.models import (
-            DemoInstance as PaaSDemoInstance,
-        )
-        from metapaas_demo.controlplane.paas.services.builder import DemoInstanceBuilder
+        from metapaas_demo.controlplane.infra.dm import models
+        from metapaas_demo.controlplane.infra.services import builder
+        from metapaas_demo.controlplane.paas.dm import models as dm_models
+        from metapaas_demo.controlplane.paas.services import builder as services_builder
 
         return [
-            CoreInfraBuilder(
+            builder.CoreInfraBuilder(
                 core_username=core_username,
                 core_password=core_password,
                 core_api_base_url=core_api_base_url,
                 project_id=project_id,
-                instance_model=InfraDemoInstance,
+                instance_model=models.DemoInstance,
             ),
-            DemoInstanceBuilder(instance_model=PaaSDemoInstance),
+            services_builder.DemoInstanceBuilder(instance_model=dm_models.DemoInstance),
         ]
 
     def get_agent_models(self):

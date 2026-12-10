@@ -11,7 +11,7 @@
 #    See the License for the specific language governing permissions and
 #    limitations under the License.
 
-from pathlib import Path
+import pathlib
 from unittest import mock
 
 from gcl_sdk.audit import opts
@@ -19,7 +19,7 @@ from oslo_config import cfg
 import pytest
 import yaml
 
-ROOT = Path(__file__).parents[3]
+ROOT = pathlib.Path(__file__).parents[3]
 
 
 @pytest.mark.parametrize("enabled", [False, True])
@@ -63,7 +63,7 @@ def test_api_starts_sender_only_when_enabled(enabled: bool) -> None:
             database.assert_called_once_with(conf=conf)
 
 
-def test_optional_manifest_config_and_token_scope(tmp_path: Path) -> None:
+def test_optional_manifest_config_and_token_scope(tmp_path: pathlib.Path) -> None:
     text = (ROOT / "exordos/manifests/metapaas_audit.yaml.j2").read_text()
     manifest = yaml.safe_load(text.replace("{{ version }}", "test"))
     resources = manifest["resources"]
