@@ -21,11 +21,10 @@ from oslo_config import cfg
 from restalchemy.common import config_opts as ra_config_opts
 from restalchemy.storage.sql import engines
 
+from exordos_metapaas import registry
 from exordos_metapaas.common import log as infra_log
-from exordos_metapaas.registry import discover_paas
-from exordos_metapaas.services.gservice import InfraScheduler
-from exordos_metapaas.services.gservice import UAgent
-from exordos_metapaas.services.plugin_reconciler import PluginReconciler
+from exordos_metapaas.services import gservice
+from exordos_metapaas.services import plugin_reconciler
 
 CONF = cfg.CONF
 
@@ -68,16 +67,16 @@ def main():
     }
 
     services = [
-        InfraScheduler(),
-        UAgent(**core_kwargs),
-        PluginReconciler(
+        gservice.InfraScheduler(),
+        gservice.UAgent(**core_kwargs),
+        plugin_reconciler.PluginReconciler(
             core_api_base_url=CONF.core.core_api_base_url,
             core_username=CONF.core.core_username,
             core_password=CONF.core.core_password,
         ),
     ]
 
-    for definition in discover_paas().values():
+    for definition in registry.discover_paas().values():
         services.extend(definition.get_builders(**core_kwargs))
 
     lp_lib.LaunchpadService(

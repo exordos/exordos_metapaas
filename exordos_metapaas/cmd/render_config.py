@@ -37,7 +37,7 @@ import logging
 import os
 import sys
 
-from exordos_metapaas.registry import discover_paas
+from exordos_metapaas import registry
 
 LOG = logging.getLogger(__name__)
 
@@ -251,7 +251,7 @@ def main():
     )
     args = parser.parse_args()
 
-    definitions = discover_paas()
+    definitions = registry.discover_paas()
     env = _collect_env(args.gservice_out)
     if not env["GC_PG_PASS"]:
         LOG.error(

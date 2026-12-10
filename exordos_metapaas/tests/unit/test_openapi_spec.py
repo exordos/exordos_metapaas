@@ -15,7 +15,7 @@
 """Tests for offline specification generation and element packaging."""
 
 import os
-from pathlib import Path
+import pathlib
 import sys
 from unittest import mock
 
@@ -58,7 +58,9 @@ def test_build_describes_runtime_without_discovering_plugins() -> None:
     check_references(spec)
 
 
-def test_main_writes_spec_without_changing_description_text(tmp_path: Path) -> None:
+def test_main_writes_spec_without_changing_description_text(
+    tmp_path: pathlib.Path,
+) -> None:
     spec = openapi.build()
     with (
         mock.patch.object(sys, "argv", ["openapi-spec", "-o", str(tmp_path)]),
@@ -69,7 +71,7 @@ def test_main_writes_spec_without_changing_description_text(tmp_path: Path) -> N
 
 
 def test_element_build_generates_executable_openapi_artifact() -> None:
-    root = Path(__file__).parents[3]
+    root = pathlib.Path(__file__).parents[3]
     config = yaml.safe_load((root / "exordos/exordos.yaml").read_text())
     (element,) = (
         element
