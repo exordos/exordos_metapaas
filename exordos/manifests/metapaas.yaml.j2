@@ -90,6 +90,24 @@ resources:
           - size: 10
             label: data
 
+  $core.em.services:
+    metapaas_postgresql:
+      project_id: "12345678-c625-4fee-81d5-f691897b8142"
+      name: "metapaas-postgresql"
+      path: "/usr/bin/pg_ctlcluster 18 main start --foreground"
+      user: "postgres"
+      group: "postgres"
+      target:
+        kind: "node"
+        node: "$core.compute.nodes.$metapaas_cp:uuid"
+      service_type:
+        kind: "simple"
+        count: 1
+      target_status: "enabled"
+      before:
+        - kind: "shell"
+          command: "/usr/bin/systemctl disable --now postgresql postgresql@18-main"
+
   # Config injected into the control-plane node
   $core.config.configs:
     metapaas_cp_config:
